@@ -22,6 +22,8 @@ typedef struct s_camera {
     t_vec3  horizontal;
     t_vec3  vertical;
     t_vec3  lower_left;
+
+	double	focus_dist;
 }   t_camera;
 
 t_camera    *init_camera(void);

@@ -1,7 +1,7 @@
 NAME = minirt
 TEST_NAME = minirt_test
 # 📁 Kaynak dosyalar
-SRCS = ray.c camera.c color.c render.c sphere.c  vector.c
+SRCS = ray.c camera.c color.c render.c sphere.c vector.c
 MAIN = main.c
 TEST = test.c
 MAIN_OBJS = $(SRCS:.c=.o) main.o
@@ -14,7 +14,7 @@ CFLAGS = -Wall -Wextra -Werror -std=c99
 # 🧱 MiniLibX ayarları (macOS)
 MLX_DIR = minilibx
 MLX = $(MLX_DIR)/libmlx.a
-MLX_FLAGS = -L$(MLX_DIR) -lmlx -framework OpenGL -framework AppKit
+MLX_FLAGS = -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
 
 # 🎯 Varsayılan hedef
 all: $(NAME)
