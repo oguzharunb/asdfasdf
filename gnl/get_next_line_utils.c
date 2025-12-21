@@ -11,8 +11,9 @@
 /* ************************************************************************** */
 
 #include "get_next_line.h"
+#include "libft.h"
 
-size_t	ft_strlen(char *s)
+size_t	gnl_strlen(char *s)
 {
 	size_t	i;
 
@@ -52,7 +53,7 @@ char	*ft_check_newline(char *s)
 	return (NULL);
 }
 
-char	*ft_strjoin(char *s1, char *s2)
+char	*gnl_strjoin(char *s1, char *s2)
 {
 	int		i;
 	int		j;
@@ -65,7 +66,7 @@ char	*ft_strjoin(char *s1, char *s2)
 	}
 	if (!s1 || !s2)
 		return (NULL);
-	join = malloc(ft_strlen(s1) + ft_strlen(s2) + 1);
+	join = malloc(gnl_strlen(s1) + gnl_strlen(s2) + 1);
 	if (!join)
 		return (free(s1), NULL);
 	i = -1;
@@ -74,12 +75,12 @@ char	*ft_strjoin(char *s1, char *s2)
 	j = 0;
 	while (s2[j] != '\0')
 		join[i++] = s2[j++];
-	join[ft_strlen(s1) + ft_strlen(s2)] = '\0';
+	join[gnl_strlen(s1) + gnl_strlen(s2)] = '\0';
 	free(s1);
 	return (join);
 }
 
-char	*ft_strchr(const char *s, int c)
+char	*gnl_strchr(const char *s, int c)
 {
 	int				i;
 	unsigned char	tmp;

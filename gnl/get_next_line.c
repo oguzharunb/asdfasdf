@@ -12,6 +12,7 @@
 
 #include "get_next_line.h"
 #include <unistd.h>
+#include "libft.h"
 
 char	*ft_get_new_remainder(char *remainder)
 {
@@ -25,7 +26,7 @@ char	*ft_get_new_remainder(char *remainder)
 		free(remainder);
 		return (NULL);
 	}
-	new_line = malloc(ft_strlen(remainder) - i + 1);
+	new_line = malloc(gnl_strlen(remainder) - i + 1);
 	if (!new_line)
 	{
 		free(remainder);
@@ -57,11 +58,6 @@ char	*ft_get_line(char *remainder)
 	j = -1;
 	while (remainder[++j] != '\n' && remainder[j] != '\0')
 		line[j] = remainder[j];
-	if (remainder[j] == '\n')
-	{
-		line[j] = remainder[j];
-		j++;
-	}
 	line[j] = '\0';
 	return (line);
 }
@@ -88,7 +84,7 @@ char	*ft_get_remainder(int fd, char *remainder)
 			return (NULL);
 		}
 		temp[read_len] = '\0';
-		remainder = ft_strjoin(remainder, temp);
+		remainder = gnl_strjoin(remainder, temp);
 	}
 	free(temp);
 	return (remainder);

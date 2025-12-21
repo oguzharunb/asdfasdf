@@ -1,46 +1,58 @@
-NAME = minirt
-TEST_NAME = minirt_test
-# 📁 Kaynak dosyalar
-SRCS = ray.c camera.c color.c render.c sphere.c  vector.c plane.c shading_utils.c mlx_utils.c lighting_utils.c shadow_utils.c cylinder.c
-MAIN = main.c
-TEST = test.c
-MAIN_OBJS = $(SRCS:.c=.o) main.o
-TEST_OBJS = $(SRCS:.c=.o) test.o
+NAME        = minirt
+TEST_NAME   = minirt_test
 
-# ⚙️ Derleyici ve bayraklar
-CC = cc
-CFLAGS = -Wall -Wextra -Werror -std=c99
+LIBFT_DIR   = ./libft
+GNL_DIR     = ./gnl
+MLX_DIR     = ./minilibx-linux
+LIBFT       = $(LIBFT_DIR)/libft.a
+MLX         = $(MLX_DIR)/libmlx.a
+GNL_SRCS    = $(GNL_DIR)/get_next_line.c $(GNL_DIR)/get_next_line_utils.c
+SRCS        = ray.c camera.c color.c render.c sphere.c vector.c plane.c \
+              shading_utils.c mlx_utils.c lighting_utils.c shadow_utils.c \
+              cylinder.c parser.c parser_utils.c \
+              $(GNL_SRCS)
+OBJS        = $(SRCS:.c=.o)
+MAIN_OBJ    = main.o
+TEST_OBJ    = test.o
+CC          = cc
+CFLAGS      = -Wall -Wextra -Werror -g3
+INCLUDES    = -I. -I$(LIBFT_DIR) -I$(GNL_DIR) -I$(MLX_DIR)
+MLX_FLAGS   = -L$(MLX_DIR) -lmlx -L/usr/lib -lXext -lX11 -lm -lz
+LIBS        = -L$(LIBFT_DIR) -lft $(MLX_FLAGS)
 
-# 🧱 MiniLibX ayarları (macOS)
-MLX_DIR = minilibx-linux
-MLX = $(MLX_DIR)/libmlx.a
-MLX_FLAGS = -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
+all: $(LIBFT) $(MLX) $(NAME)
 
-#MLX_FLAGS = -L$(MLX_DIR) -lmlx -framework OpenGL -framework AppKit
+$(LIBFT):
+	@echo "Compiling Libft..."
+	@$(MAKE) -C $(LIBFT_DIR)
 
-# 🎯 Varsayılan hedef
-all: $(NAME)
+$(MLX):
+	@echo "Compiling MiniLibX..."
+	@$(MAKE) -C $(MLX_DIR)
 
-# 🔨 Derleme
-$(NAME): $(MAIN_OBJS)
-	$(MAKE) -C $(MLX_DIR)
-	$(CC) $(CFLAGS) -o $(NAME) $(MAIN_OBJS) $(MLX_FLAGS)
+$(NAME): $(OBJS) $(MAIN_OBJ) $(LIBFT) $(MLX)
+	@echo "Linking $(NAME)..."
+	$(CC) $(CFLAGS) $(OBJS) $(MAIN_OBJ) $(LIBS) -o $(NAME)
 
-# 🔨 Derleme
-test: $(TEST_OBJS)
-	$(MAKE) -C $(MLX_DIR)
-	$(CC) $(CFLAGS) -o $(TEST_NAME) $(TEST_OBJS) $(MLX_FLAGS)
+test: $(OBJS) $(TEST_OBJ) $(LIBFT) $(MLX)
+	@echo "Linking $(TEST_NAME)..."
+	$(CC) $(CFLAGS) $(OBJS) $(TEST_OBJ) $(LIBS) -o $(TEST_NAME)
 
-# 📦 .o dosyaları oluştur
 %.o: %.c
-	$(CC) $(CFLAGS) -I$(MLX_DIR) -c $< -o $@
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-# 🧹 Temizlik hedefleri
 clean:
-	rm -f $(MAIN_OBJS) $(TEST_OBJS)
-	$(MAKE) -C $(MLX_DIR) clean
+	@echo "Cleaning objects..."
+	rm -f $(OBJS) $(MAIN_OBJ) $(TEST_OBJ)
+	@$(MAKE) -C $(LIBFT_DIR) clean
+	@$(MAKE) -C $(MLX_DIR) clean
 
 fclean: clean
+	@echo "Cleaning executables..."
 	rm -f $(NAME) $(TEST_NAME)
+	@$(MAKE) -C $(LIBFT_DIR) fclean
+	# MLX genelde fclean içermez ama deneriz, hata verirse clean yeterlidir.
 
 re: fclean all
+
+.PHONY: all clean fclean re test

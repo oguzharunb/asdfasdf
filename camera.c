@@ -2,10 +2,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#ifndef M_PI
-# define M_PI 3.14159265358979323846
-#endif
-
 t_camera	*init_camera(void)
 {
 	t_camera	*cam;
@@ -18,7 +14,6 @@ t_camera	*init_camera(void)
 	cam = malloc(sizeof(t_camera));
 	if (!cam)
 		return (NULL);
-	// simdilik sabit
 	cam->origin = vec(CAMERA_POS_X, CAMERA_POS_Y, CAMERA_POS_Z);
 	look_at = vec(0.0, 0.0, 0.0);
 	cam->forward = vec_normalize(vec_sub(look_at, cam->origin));

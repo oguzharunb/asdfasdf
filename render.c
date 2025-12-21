@@ -1,124 +1,236 @@
-#include "camera.h"
-#include "color.h"
 #include "minirt.h"
 #include "objects.h"
 #include "ray.h"
 #include "mlx_utils.h"
-#include "shading_utils.h"
-#include "lighting_utils.h"
-#include "shadow_utils.h"
+#include "vector.h"
+#include "lighting_utils.h" // lambert_shade kullanıyorsan
+#include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
-static void	init_scene(t_scene_objs *objs)
+#define EPS 1e-4
+
+typedef enum e_hit_type
 {
-	objs->s1 = create_sphere(0.5, 0.0, 1.5, 1.6);
-	objs->s2 = create_sphere(0.7, 0.6, -1.5, 1.6);
-	objs->pl = create_plane(0, 0, 0, 1, 0, 0);
-	objs->cy = create_cylinder(vec(.9, 0.0, 0), vec(0, 0, 3), 0.8, 3.0);
+	HIT_NONE = 0,
+	HIT_SPHERE,
+	HIT_PLANE,
+	HIT_CYLINDER
+}	t_hit_type;
+
+typedef struct s_hit
+{
+	t_hit_type	type;
+	void		*obj;
+	double		t;
+}	t_hit;
+
+static int	clamp255(int v)
+{
+	if (v < 0) return 0;
+	if (v > 255) return 255;
+	return v;
 }
 
-static int	get_closest_hit(t_ray *ray, t_scene_objs *objs, double *closest_t)
+static int	rgb_to_int(t_rgb c)
 {
-	double	t;
-	int		hit_type;
-
-	hit_type = 0;
-	*closest_t = 1e30;
-	if (hit_sphere(objs->s1, ray, &t) && t < *closest_t)
-	{
-		*closest_t = t;
-		hit_type = 1;
-	}
-	if (hit_sphere(objs->s2, ray, &t) && t < *closest_t)
-	{
-		*closest_t = t;
-		hit_type = 2;
-	}
-	if (hit_plane(objs->pl, ray, &t) && t < *closest_t)
-	{
-		*closest_t = t;
-		hit_type = 3;
-	}
-	if (hit_cylinder(objs->cy, ray, &t) && t < *closest_t)
-	{
-		*closest_t = t;
-		hit_type = 4;
-	}
-	return (hit_type);
+	int r = clamp255(c.r);
+	int g = clamp255(c.g);
+	int b = clamp255(c.b);
+	return ((r << 16) | (g << 8) | b);
 }
 
-static void	get_obj_props(int id, t_scene_objs *objs, t_vec3 p, t_vec3 *n, int *c)
+static t_vec3	sphere_normal_local(t_sphere *sp, t_vec3 p)
 {
-	if (id == 1)
+	return (vec_normalize(vec_sub(p, sp->center)));
+}
+
+static t_vec3	plane_normal_local(t_plane *pl)
+{
+	return (vec_normalize(pl->normal));
+}
+
+static t_vec3	cylinder_normal_local(t_cylinder *cy, t_vec3 p)
+{
+	t_vec3	v = vec_sub(p, cy->center);
+	double	proj = vec_dot(v, cy->axis);
+	t_vec3	radial = vec_sub(v, vec_mul(cy->axis, proj));
+
+	if (cy->height > 0.0)
 	{
-		*n = sphere_normal(objs->s1, p);
-		*c = 0xFF0000;
+		double half = cy->height * 0.5;
+		if (fabs(proj - half) < 1e-3)
+			return (cy->axis);
+		if (fabs(proj + half) < 1e-3)
+			return (vec_mul(cy->axis, -1.0));
 	}
-	else if (id == 2)
+	return (vec_normalize(radial));
+}
+
+static void	orient_normal_against_ray(t_vec3 *n, t_ray *ray)
+{
+	// normal ray yönüyle aynı yöne bakıyorsa ters çevir
+	if (vec_dot(*n, ray->direction) > 0.0)
+		*n = vec_mul(*n, -1.0);
+}
+
+static int	scene_closest_hit(t_scene *scene, t_ray *ray, t_hit *hit)
+{
+	double		t;
+	t_sphere	*sp;
+	t_plane		*pl;
+	t_cylinder	*cy;
+
+	hit->type = HIT_NONE;
+	hit->obj = NULL;
+	hit->t = 1e30;
+
+	sp = scene->spheres;
+	while (sp)
 	{
-		*n = sphere_normal(objs->s2, p);
-		*c = 0x00AEEF;
+		if (hit_sphere(sp, ray, &t) && t > EPS && t < hit->t)
+		{
+			hit->t = t;
+			hit->type = HIT_SPHERE;
+			hit->obj = sp;
+		}
+		sp = sp->next;
 	}
-	else if (id == 3)
+
+	pl = scene->planes;
+	while (pl)
 	{
-		*n = plane_normal(objs->pl, NULL);
-		*c = 0xAAAAAA;
+		if (hit_plane(pl, ray, &t) && t > EPS && t < hit->t)
+		{
+			hit->t = t;
+			hit->type = HIT_PLANE;
+			hit->obj = pl;
+		}
+		pl = pl->next;
 	}
-	else
+
+	cy = scene->cylinders;
+	while (cy)
 	{
-		*n = cylinder_normal(objs->cy, p);
-		*c = 0x00FF00;
+		if (hit_cylinder(cy, ray, &t) && t > EPS && t < hit->t)
+		{
+			hit->t = t;
+			hit->type = HIT_CYLINDER;
+			hit->obj = cy;
+		}
+		cy = cy->next;
+	}
+
+	return (hit->type != HIT_NONE);
+}
+
+static int	is_in_shadow_scene(t_scene *scene, t_vec3 p, t_vec3 n, t_vec3 light_pos)
+{
+	t_ray		shadow_ray;
+	t_hit		hit;
+	t_vec3		to_light;
+	double		dist;
+
+	to_light = vec_sub(light_pos, p);
+	dist = vec_length(to_light);
+	if (dist <= EPS)
+		return (0);
+
+	shadow_ray.origin = vec_add(p, vec_mul(n, EPS));
+	shadow_ray.direction = vec_mul(to_light, 1.0 / dist);
+
+	if (!scene_closest_hit(scene, &shadow_ray, &hit))
+		return (0);
+
+	// Işığa varmadan önce bir şey kesiyorsa gölge
+	if (hit.t > EPS && hit.t < dist - EPS)
+		return (1);
+	return (0);
+}
+static void	put_block(t_data *img, int sx, int sy, int color)
+{
+	int	dx;
+	int	dy;
+
+	dy = 0;
+	while (dy < SCALE)
+	{
+		dx = 0;
+		while (dx < SCALE)
+		{
+			my_mlx_pixel_put(img, sx + dx, sy + dy, color);
+			dx++;
+		}
+		dy++;
 	}
 }
 
-static void	process_pixel(t_data *d, int x, int y, t_ray *r, t_scene_objs *obs)
+static int	shade_pixel(t_scene *scene, t_ray *ray)
 {
-	double	t;
-	int		id;
+	t_hit	hit;
 	t_vec3	p;
 	t_vec3	n;
-	int		col;
-	t_vec3	light = vec(3.0, .0, 10.0);
+	int		col_int;
+	int		shadow;
 
-	id = get_closest_hit(r, obs, &t);
-	if (id == 0)
+	if (!scene_closest_hit(scene, ray, &hit))
+		return (0x87CEEB);
+
+	p = ray_at(ray, hit.t);
+
+	if (hit.type == HIT_SPHERE)
 	{
-		my_mlx_pixel_put(d, x, y, 0x87CEEB);
-		return ;
+		t_sphere *sp = (t_sphere *)hit.obj;
+		n = sphere_normal_local(sp, p);
+		col_int = rgb_to_int(sp->color);
 	}
-	p = ray_at(r, t);
-
-	if (id == 3) 
-		n = plane_normal(obs->pl, r);
+	else if (hit.type == HIT_PLANE)
+	{
+		t_plane *pl = (t_plane *)hit.obj;
+		n = plane_normal_local(pl);
+		col_int = rgb_to_int(pl->color);
+	}
 	else
-		get_obj_props(id, obs, p, &n, &col);
-	
-	if (id != 3);
-	else
-		col = 0xAAAAAA;
+	{
+		t_cylinder *cy = (t_cylinder *)hit.obj;
+		n = cylinder_normal_local(cy, p);
+		col_int = rgb_to_int(cy->color);
+	}
 
-	int shadow = is_in_shadow(p, n, light, obs);
-	my_mlx_pixel_put(d, x, y, lambert_shade(col, p, n, light, 0.2, shadow ? 0.0 : 0.8));
+	orient_normal_against_ray(&n, ray);
+	shadow = is_in_shadow_scene(scene, p, n, scene->light.position);
+
+	return (lambert_shade(
+		col_int,
+		p,
+		n,
+		scene->light.position,
+		scene->amb.ratio,
+		shadow ? 0.0 : scene->light.ratio
+	));
 }
 
-void	render(t_data *data, t_camera *cam)
+void	render(t_data *img, t_scene *scene)
 {
-	int				i;
-	int				j;
-	t_ray			ray;
-	t_scene_objs	objs;
+	int		x;
+	int		y;
+	int		color;
+	t_ray	ray;
 
-	init_scene(&objs);
-	i = 0;
-	while (i < SCREEN_WIDTH)
+	const int rw = scene->render_width;
+	const int rh = scene->render_height;
+
+	y = 0;
+	while (y < rh)
 	{
-		j = 0;
-		while (j < SCREEN_HEIGHT)
+		x = 0;
+		while (x < rw)
 		{
-			set_ray(&ray, cam, i, j);
-			process_pixel(data, i, j, &ray, &objs);
-			j++;
+			set_ray(&ray, &scene->camera, x, y /*, rw, rh */);
+			color = shade_pixel(scene, &ray);
+			put_block(img, x * SCALE, y * SCALE, color);
+			x++;
 		}
-		i++;
+		y++;
 	}
 }

@@ -21,10 +21,10 @@
 
 char	*get_next_line(int fd);
 
-size_t	ft_strlen(char *s);
+size_t	gnl_strlen(char *s);
 int		ft_count_newline(char *remainder);
 char	*ft_check_newline(char *s);
-char	*ft_strjoin(char *remainder, char *temp);
+char	*gnl_strjoin(char *remainder, char *temp);
 char	*ft_get_new_remainder(char *remainder);
 char	*ft_get_line(char *remainder);
 char	*ft_get_remainder(int fd, char *remainder);

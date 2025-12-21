@@ -3,10 +3,12 @@
 
 # include "vector.h"
 
-
+# ifndef M_PI
+#  define M_PI 3.14159265358979323846
+# endif
 # define CAMERA_POS_X  12.0
-# define CAMERA_POS_Y  0.0
-# define CAMERA_POS_Z  0.0
+# define CAMERA_POS_Y  -10.0
+# define CAMERA_POS_Z  -5.0
 
 # define ASPECT_RATIO  (16.0 / 9.0)
 # define FOV           80.0

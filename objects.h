@@ -3,6 +3,7 @@
 
 # include "ray.h"
 # include "vector.h"
+# include "camera.h"
 
 typedef struct s_rgb
 {
@@ -16,8 +17,8 @@ typedef struct s_sphere
 {
 	t_vec3 	center;
 	double	radius;
-	t_rgb	color; //renkler
-	struct 	s_sphere *next; //liste icin pointer
+	t_rgb	color;
+	struct 	s_sphere *next;
 }			t_sphere;
 
 /*eski sphere
@@ -46,11 +47,12 @@ typedef struct s_plane
 
 typedef struct s_cylinder
 {
-	t_vec3 	center;
-	t_vec3 	axis;
-	double 	radius;
-	double 	height;
-	t_rgb 	color;
+	t_vec3 				center;
+	t_vec3 				axis;
+	double 				radius;
+	double 				height;
+	t_rgb 				color;
+	struct s_cylinder*	next;
 }	t_cylinder;
 
 /*eski cylinder
@@ -79,7 +81,14 @@ typedef struct s_light
 
 typedef struct s_scene
 {
-	// t_camera 	cam; -> Kamerayi maindede tutabiliriz simdilik yorumsatirinda biraktim
+	int	win_width;
+	int	win_height;
+
+	int	render_width;
+	int	render_height;
+
+	double	aspect_ratio;
+	t_camera 	camera;// -> Kamerayi maindede tutabiliriz simdilik yorumsatirinda biraktim
 	t_ambient 	amb; //ortamisigi
 	t_light 	light; //isik
 	t_sphere 	*spheres;
@@ -93,11 +102,9 @@ t_cylinder  *create_cylinder(t_vec3 center, t_vec3 axis, double radius, double h
 int         hit_cylinder(t_cylinder *cy, t_ray *ray, double *t);
 
 t_sphere	*create_sphere(double radius, double x, double y, double z);
-//int			hit_sphere(t_sphere *s, t_ray *ray);
 int 		hit_sphere(t_sphere *s, t_ray *ray, double *t);
 t_plane		*create_plane(double px, double py, double pz, double nx, double ny,
 				double nz);
-//int			hit_plane(t_plane *pl, t_ray *ray);
 int			hit_plane(t_plane *pl, t_ray *ray, double *t);
 
 #endif
