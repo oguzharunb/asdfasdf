@@ -3,17 +3,6 @@
 #include <stdlib.h>
 #include <math.h>
 
-t_sphere	*create_sphere(double radius, double x, double y, double z)
-{
-	t_sphere	*s;
-
-	s = malloc(sizeof(t_sphere));
-	if (!s)
-		return (NULL);
-	s->radius = radius;
-	s->center = vec(x, y, z);
-	return (s);
-}
 /*eski sphere*/
 // int	hit_sphere(t_sphere *s, t_ray *ray)
 // {

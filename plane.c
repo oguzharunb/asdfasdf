@@ -3,19 +3,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-t_plane	*create_plane(double px, double py, double pz, double nx, double ny,
-		double nz)
-{
-	t_plane	*pl;
-
-	pl = malloc(sizeof(t_plane));
-	if (!pl)
-		return (NULL);
-	pl->point = vec(px, py, pz);
-	pl->normal = vec_normalize(vec(nx, ny, nz));
-	return (pl);
-}
-
 // int	hit_plane(t_plane *pl, t_ray *ray)
 // {
 // 	t_vec3	p0_minus_o;

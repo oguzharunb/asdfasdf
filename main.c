@@ -7,58 +7,58 @@
 #include <stdio.h>
 
 #ifdef __linux__
-# include <X11/keysym.h>
-# define KEY_ESC   XK_Escape
-# define KEY_W     XK_w
-# define KEY_A     XK_a
-# define KEY_S     XK_s
-# define KEY_D     XK_d
-# define KEY_LEFT  XK_Right
-# define KEY_RIGHT XK_Left
-# define KEY_UP    XK_Down
-# define KEY_DOWN  XK_Up
+#include <X11/keysym.h>
+#define KEY_ESC XK_Escape
+#define KEY_W XK_w
+#define KEY_A XK_a
+#define KEY_S XK_s
+#define KEY_D XK_d
+#define KEY_LEFT XK_Right
+#define KEY_RIGHT XK_Left
+#define KEY_UP XK_Down
+#define KEY_DOWN XK_Up
 #else
-// macOS
-# define KEY_ESC   53
-# define KEY_W     13
-# define KEY_A     0
-# define KEY_S     1
-# define KEY_D     2
-# define KEY_LEFT  124
-# define KEY_RIGHT 123
-# define KEY_UP    125
-# define KEY_DOWN  123
+// macOS keycodes (MiniLibX)
+# define KEY_ESC    53
+
+# define KEY_W      13
+# define KEY_A      0
+# define KEY_S      1
+# define KEY_D      2
+
+# define KEY_LEFT   123
+# define KEY_RIGHT  124
+# define KEY_DOWN   125
+# define KEY_UP     126
 #endif
 
 #define MOVE_STEP 0.35
-#define ROT_STEP  (3.0 * M_PI / 180.0)
+#define ROT_STEP (3.0 * M_PI / 180.0)
 
 typedef struct s_app
 {
-	void	*mlx;
-	void	*win;
-	t_data	img;
-	t_scene	scene;
-}	t_app;
+	void *mlx;
+	void *win;
+	t_data img;
+	t_scene scene;
+} t_app;
 
-static t_vec3	rotate_around_axis(t_vec3 v, t_vec3 axis, double ang)
+static t_vec3 rotate_around_axis(t_vec3 v, t_vec3 axis, double ang)
 {
-	double	c = cos(ang);
-	double	s = sin(ang);
+	double c = cos(ang);
+	double s = sin(ang);
 
 	axis = vec_normalize(axis);
 	return vec_add(
 		vec_add(
 			vec_mul(v, c),
-			vec_mul(vec_cross(axis, v), s)
-		),
-		vec_mul(axis, vec_dot(axis, v) * (1.0 - c))
-	);
+			vec_mul(vec_cross(axis, v), s)),
+		vec_mul(axis, vec_dot(axis, v) * (1.0 - c)));
 }
 
-static void	camera_rebuild(t_camera *cam)
+static void camera_rebuild(t_camera *cam)
 {
-	t_vec3	global_up;
+	t_vec3 global_up;
 
 	cam->forward = vec_normalize(cam->forward);
 
@@ -71,38 +71,54 @@ static void	camera_rebuild(t_camera *cam)
 	cam->up = vec_cross(cam->forward, cam->right);
 
 	cam->horizontal = vec_mul(cam->right, cam->viewport_w);
-	cam->vertical   = vec_mul(cam->up, cam->viewport_h);
+	cam->vertical = vec_mul(cam->up, cam->viewport_h);
 
 	cam->lower_left = vec_sub(cam->origin, vec_mul(cam->horizontal, 0.5));
 	cam->lower_left = vec_sub(cam->lower_left, vec_mul(cam->vertical, 0.5));
 	cam->lower_left = vec_add(cam->lower_left, cam->forward);
 }
 
-static void	redraw(t_app *app)
+static void redraw(t_app *app)
 {
 	render(&app->img, &app->scene);
 	mlx_put_image_to_window(app->mlx, app->win, app->img.img, 0, 0);
 }
 
-static int	on_close(void *param)
+static int on_close(void *param)
 {
 	(void)param;
 	exit(0);
 	return (0);
 }
 
-static int	on_key(int key, void *param)
+static int on_key(int key, void *param)
 {
-	t_app	*app = (t_app *)param;
+	t_app *app = (t_app *)param;
 	t_camera *cam = &app->scene.camera;
-	int		changed = 0;
+	int changed = 0;
 
 	if (key == KEY_ESC)
 		exit(0);
-	if (key == KEY_W) { cam->origin = vec_add(cam->origin, vec_mul(cam->forward, MOVE_STEP)); changed = 1; }
-	if (key == KEY_S) { cam->origin = vec_sub(cam->origin, vec_mul(cam->forward, MOVE_STEP)); changed = 1; }
-	if (key == KEY_D) { cam->origin = vec_add(cam->origin, vec_mul(cam->right,   MOVE_STEP)); changed = 1; }
-	if (key == KEY_A) { cam->origin = vec_sub(cam->origin, vec_mul(cam->right,   MOVE_STEP)); changed = 1; }
+	if (key == KEY_W)
+	{
+		cam->origin = vec_add(cam->origin, vec_mul(cam->forward, MOVE_STEP));
+		changed = 1;
+	}
+	if (key == KEY_S)
+	{
+		cam->origin = vec_sub(cam->origin, vec_mul(cam->forward, MOVE_STEP));
+		changed = 1;
+	}
+	if (key == KEY_D)
+	{
+		cam->origin = vec_add(cam->origin, vec_mul(cam->right, MOVE_STEP));
+		changed = 1;
+	}
+	if (key == KEY_A)
+	{
+		cam->origin = vec_sub(cam->origin, vec_mul(cam->right, MOVE_STEP));
+		changed = 1;
+	}
 	if (key == KEY_LEFT)
 	{
 		cam->forward = rotate_around_axis(cam->forward, vec(0, 1, 0), +ROT_STEP);
@@ -116,7 +132,7 @@ static int	on_key(int key, void *param)
 	if (key == KEY_UP)
 	{
 		t_vec3 new_f = rotate_around_axis(cam->forward, cam->right, +ROT_STEP);
-		if (fabs(vec_dot(vec_normalize(new_f), vec(0,1,0))) < 0.999)
+		if (fabs(vec_dot(vec_normalize(new_f), vec(0, 1, 0))) < 0.999)
 		{
 			cam->forward = new_f;
 			changed = 1;
@@ -125,7 +141,7 @@ static int	on_key(int key, void *param)
 	if (key == KEY_DOWN)
 	{
 		t_vec3 new_f = rotate_around_axis(cam->forward, cam->right, -ROT_STEP);
-		if (fabs(vec_dot(vec_normalize(new_f), vec(0,1,0))) < 0.999)
+		if (fabs(vec_dot(vec_normalize(new_f), vec(0, 1, 0))) < 0.999)
 		{
 			cam->forward = new_f;
 			changed = 1;
@@ -140,9 +156,9 @@ static int	on_key(int key, void *param)
 	return (0);
 }
 
-int	main(int ac, char **av)
+int main(int ac, char **av)
 {
-	t_app	app;
+	t_app app;
 
 	if (ac != 2)
 	{
@@ -159,14 +175,13 @@ int	main(int ac, char **av)
 	app.scene.render_width = SCREEN_WIDTH;
 	app.scene.render_height = SCREEN_HEIGHT;
 
-	app.scene.aspect_ratio = (double)app.scene.render_width
-						/ (double)app.scene.render_height;
+	app.scene.aspect_ratio = (double)app.scene.render_width / (double)app.scene.render_height;
 	app.mlx = mlx_init();
 	app.win = mlx_new_window(app.mlx, SCREEN_WIDTH * SCALE, SCREEN_HEIGHT * SCALE, "miniRT");
 
 	app.img.img = mlx_new_image(app.mlx, SCREEN_WIDTH * SCALE, SCREEN_HEIGHT * SCALE);
 	app.img.addr = mlx_get_data_addr(app.img.img, &app.img.bits_per_pixel,
-			&app.img.line_length, &app.img.endian);
+									 &app.img.line_length, &app.img.endian);
 
 	/* İlk çizim */
 	redraw(&app);
@@ -176,5 +191,15 @@ int	main(int ac, char **av)
 	mlx_hook(app.win, 17, 0, on_close, &app);
 
 	mlx_loop(app.mlx);
+	if (app.img.img)
+	{
+		mlx_destroy_image(app.mlx, app.img.img);
+		app.img.img = NULL;
+	}
+	if (app.win)
+	{
+		mlx_destroy_window(app.mlx, app.win);
+		app.win = NULL;
+	}
 	return (0);
 }

@@ -96,15 +96,8 @@ typedef struct s_scene
 	t_cylinder 	*cylinders;
 } 	t_scene;
 
-
-
-t_cylinder  *create_cylinder(t_vec3 center, t_vec3 axis, double radius, double height);
 int         hit_cylinder(t_cylinder *cy, t_ray *ray, double *t);
-
-t_sphere	*create_sphere(double radius, double x, double y, double z);
 int 		hit_sphere(t_sphere *s, t_ray *ray, double *t);
-t_plane		*create_plane(double px, double py, double pz, double nx, double ny,
-				double nz);
 int			hit_plane(t_plane *pl, t_ray *ray, double *t);
 
 #endif

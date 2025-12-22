@@ -2,9 +2,9 @@
 # define MINIRT_H
 
 
-#define SCALE 10
-# define SCREEN_WIDTH 160
-# define SCREEN_HEIGHT 90
+#define SCALE 4
+# define SCREEN_WIDTH 320
+# define SCREEN_HEIGHT 180
 # include "camera.h"
 # include "objects.h"
 

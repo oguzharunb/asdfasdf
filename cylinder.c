@@ -3,20 +3,6 @@
 #include <stdlib.h>
 #include <math.h>
 
-t_cylinder  *create_cylinder(t_vec3 center, t_vec3 axis, double radius, double height)
-{
-    t_cylinder  *cy;
-
-    cy = malloc(sizeof(t_cylinder));
-    if (!cy)
-        return (NULL);
-    cy->center = center;
-    cy->axis = vec_normalize(axis);
-    cy->radius = radius;
-    cy->height = height;
-    return (cy);
-}
-
 int hit_disk(t_ray *ray, t_vec3 center, t_vec3 normal, double radius, double *t)
 {
     double  denom;

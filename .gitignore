@@ -1,5 +1,8 @@
 .vscode
 minirt
 minilibx-linux/
+minilibx-macos/
 *.o
 minirt_test
+libft.a
+.DS_Store

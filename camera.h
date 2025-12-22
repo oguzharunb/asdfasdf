@@ -27,6 +27,4 @@ typedef struct s_camera {
     t_vec3  lower_left;
 }   t_camera;
 
-t_camera    *init_camera(void);
-
 #endif
