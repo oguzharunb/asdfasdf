@@ -16,8 +16,8 @@
 
 static void	check_spheres(t_scene *scene, t_ray *ray, t_hit *hit)
 {
-	t_sphere *sp;
-	double t;
+	t_sphere	*sp;
+	double		t;
 
 	sp = scene->spheres;
 	while (sp)
@@ -32,49 +32,49 @@ static void	check_spheres(t_scene *scene, t_ray *ray, t_hit *hit)
 	}
 }
 
-static void check_planes(t_scene *scene, t_ray *ray, t_hit *hit)
+static void	check_planes(t_scene *scene, t_ray *ray, t_hit *hit)
 {
-    t_plane *pl;
-    double  t;
-    
-    pl = scene->planes;
-    while (pl)
-    {
-        if (hit_plane(pl, ray, &t) && t > EPS && t < hit->t)
-        {
-            hit->t = t;
-            hit->type = HIT_PLANE;
-            hit->obj = pl;
-        }
-        pl = pl->next;
-    }
+	t_plane		*pl;
+	double		t;
+
+	pl = scene->planes;
+	while (pl)
+	{
+		if (hit_plane(pl, ray, &t) && t > EPS && t < hit->t)
+		{
+			hit->t = t;
+			hit->type = HIT_PLANE;
+			hit->obj = pl;
+		}
+		pl = pl->next;
+	}
 }
 
-static void check_cylinder(t_scene *scene, t_ray *ray, t_hit *hit)
+static void	check_cylinder(t_scene *scene, t_ray *ray, t_hit *hit)
 {
-    t_cylinder *cy;
-    double      t;
+	t_cylinder	*cy;
+	double		t;
 
-    cy = scene->cylinders;
-    while (cy)
-    {
-        if (hit_cylinder(cy, ray, &t) && t > EPS && t < hit->t)
-        {
-            hit->t = t;
-            hit->type = HIT_CYLINDER;
-            hit->obj = cy;
-        }
-        cy = cy->next;
-    }
+	cy = scene->cylinders;
+	while (cy)
+	{
+		if (hit_cylinder(cy, ray, &t) && t > EPS && t < hit->t)
+		{
+			hit->t = t;
+			hit->type = HIT_CYLINDER;
+			hit->obj = cy;
+		}
+		cy = cy->next;
+	}
 }
 
-int scene_closest_hit(t_scene *scene, t_ray *ray, t_hit *hit)
+int	scene_closest_hit(t_scene *scene, t_ray *ray, t_hit *hit)
 {
-    hit->type = HIT_NONE;
-    hit->obj = NULL;
-    hit->t = 1e30;
-    check_spheres(scene, ray, hit);
-    check_planes(scene, ray, hit);
-    check_cylinder(scene, ray, hit);
-    return (hit->type != HIT_NONE);
+	hit->type = HIT_NONE;
+	hit->obj = NULL;
+	hit->t = 1e30;
+	check_spheres(scene, ray, hit);
+	check_planes(scene, ray, hit);
+	check_cylinder(scene, ray, hit);
+	return (hit->type != HIT_NONE);
 }
