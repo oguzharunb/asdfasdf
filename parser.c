@@ -26,6 +26,7 @@ void	init_scene(t_scene *scene)
 {
 	scene->spheres = NULL;
 	scene->planes = NULL;
+	scene->camera.defined = 0;
 	scene->cylinders = NULL;
 	scene->amb.ratio = -1.0;
 	scene->light.ratio = -1.0;
@@ -49,7 +50,10 @@ static void	parse_id(char *line, t_scene *scene, int i)
 	else if (line[i] == 'c' && line[i + 1] == 'y' && line[i + 2] == ' ')
 		parse_cylinder(line + i, scene);
 	else
+	{
+		free(line);
 		exit_error("Unknown identifier", scene);
+	}
 }
 
 static void	parse_line(char *line, t_scene *scene)
@@ -74,6 +78,8 @@ void	read_rt_file(char *filename, t_scene *scene)
 	int		fd;
 	char	*line;
 
+	if (!check_filename(filename))
+		exit_error("Filename should end with .rt", scene);
 	fd = open(filename, O_RDONLY);
 	if (fd < 0)
 		exit_error("Cannot open file", NULL);

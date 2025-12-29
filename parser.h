@@ -19,6 +19,9 @@
 # include <fcntl.h>
 # include <stdio.h>
 
+int		get_color_value(char *str, t_scene *scene, char **rgb_split, char **split, char *line);
+void	parse_decimal(char *str, int *i, double *res, double *factor);
+int		check_filename(char *filename);
 void	read_rt_file(char *filename, t_scene *scene);
 void	init_scene(t_scene *scene);
 void	exit_error(char *msg, t_scene *scene);

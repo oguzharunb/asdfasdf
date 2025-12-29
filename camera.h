@@ -33,6 +33,7 @@ typedef struct s_camera
 
 	double	viewport_w;
 	double	viewport_h;
+	int		defined;
 
 	t_vec3	horizontal;
 	t_vec3	vertical;
