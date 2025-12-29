@@ -77,18 +77,25 @@ t_rgb	parse_rgb(char *str, t_scene *scene)
 	t_rgb	c;
 	char	**split;
 
+	(void)scene;
+	c = (t_rgb){-1, -1, -1};
 	split = ft_split(str, ',');
 	if (!split || !split[0] || !split[1] || !split[2])
 	{
 		free_split(split);
-		exit_error("Invalid color format", scene);
+		return (c);
+	}
+	if (!is_num(split[0]) || !is_num(split[1]) || !is_num(split[2]))
+	{
+		free_split(split);
+		return (c);
 	}
 	c.r = ft_atoi(split[0]);
 	c.g = ft_atoi(split[1]);
 	c.b = ft_atoi(split[2]);
 	free_split(split);
 	if (c.r < 0 || c.r > 255 || c.g < 0 || c.g > 255 || c.b < 0 || c.b > 255)
-		exit_error("Color values must be in [0-255]", scene);
+		return ((t_rgb){-1, -1, -1});
 	return (c);
 }
 

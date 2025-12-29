@@ -19,6 +19,8 @@
 # include <fcntl.h>
 # include <stdio.h>
 
+int		atof_tester(char *str);
+int		is_num(char *str);
 int		get_color_value(char *str, t_scene *scene, char **rgb_split, char **split, char *line);
 void	parse_decimal(char *str, int *i, double *res, double *factor);
 int		check_filename(char *filename);
